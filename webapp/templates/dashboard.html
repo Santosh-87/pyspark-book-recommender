@@ -1,0 +1,189 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Insights Dashboard - Book Recommender System</title>
+    <link rel="stylesheet" href="{% static 'index.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="navbar-brand"><i class="fas fa-book-open"></i> BookRecommender</a>
+            <ul class="nav-links">
+                <li><a href="/"><i class="fas fa-home"></i> Home</a></li>
+                <li><a href="/recommend"><i class="fas fa-magic"></i> Recommend</a></li>
+                <li><a href="/dashboard" class="active"><i class="fas fa-chart-pie"></i> Dashboard</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="header">
+        <h1>Dashboard Insights</h1>
+        <p>Explore trends, readership, and publishing patterns from our dataset</p>
+    </div>
+
+    <div class="container">
+        <div class="dashboard-grid">
+            <!-- Top Authors -->
+            <div class="chart-card">
+                <h3 class="chart-title"><i class="fas fa-pen-nib"></i> Top Authors from Popular Book Recommendations</h3>
+                <canvas id="chartAuthors"></canvas>
+            </div>
+
+            <!-- Books Published per Decade -->
+            <div class="chart-card">
+                <h3 class="chart-title"><i class="fas fa-calendar"></i> Varieties of Books published per decade</h3>
+                <canvas id="chartBooksDecade"></canvas>
+            </div>
+
+            <!-- User Geography -->
+            <div class="chart-card">
+                <h3 class="chart-title"><i class="fas fa-globe"></i> Global User Distribution</h3>
+                <canvas id="chartGeo"></canvas>
+            </div>
+
+            <!-- Ratings Trend -->
+            <div class="chart-card">
+                <h3 class="chart-title"><i class="fas fa-star"></i> Ratings Trend: Classics Vs Modern Books</h3>
+                <canvas id="chartRatingsDecade"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pass Django Data to JS -->
+    {{ top_author_labels|json_script:"topAuthorLabels" }}
+    {{ top_author_counts|json_script:"topAuthorCounts" }}
+    {{ decade_pub_labels|json_script:"decadePubLabels" }}
+    {{ decade_pub_counts|json_script:"decadePubCounts" }}
+    {{ geo_labels|json_script:"geoLabels" }}
+    {{ geo_counts|json_script:"geoCounts" }}
+    {{ decades|json_script:"decades" }}
+    {{ avg_ratings|json_script:"avgRatings" }}
+
+    <script>
+        Chart.defaults.color = '#fff';
+        Chart.defaults.borderColor = 'rgba(255,255,255,0.1)';
+
+        function parseData(id) {
+            return JSON.parse(document.getElementById(id).textContent);
+        }
+
+        const chartData = {
+            topAuthorLabels: parseData("topAuthorLabels"),
+            topAuthorCounts: parseData("topAuthorCounts"),
+            decadePubLabels: parseData("decadePubLabels"),
+            decadePubCounts: parseData("decadePubCounts"),
+            geoLabels: parseData("geoLabels"),
+            geoCounts: parseData("geoCounts"),
+            decades: parseData("decades"),
+            avgRatings: parseData("avgRatings")
+        };
+
+        // Top Authors (Pie with %)
+        new Chart(document.getElementById('chartAuthors'), {
+            type: 'pie',
+            data: {
+                labels: chartData.topAuthorLabels,
+                datasets: [{
+                    data: chartData.topAuthorCounts,
+                    backgroundColor: ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF']
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: { position: 'bottom' },
+                    datalabels: {
+                        formatter: (value, ctx) => {
+                            let sum = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                            let percentage = (value * 100 / sum).toFixed(1) + "%";
+                            return percentage;
+                        },
+                        color: '#fff',
+                        font: { weight: 'bold' }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+
+        // Books Published per Decade (Bar with labels)
+        new Chart(document.getElementById('chartBooksDecade'), {
+            type: 'bar',
+            data: {
+                labels: chartData.decadePubLabels,
+                datasets: [{
+                    label: 'Books Published',
+                    data: chartData.decadePubCounts,
+                    backgroundColor: 'rgba(153, 102, 255, 0.8)',
+                    borderColor: 'rgba(153, 102, 255, 1)',
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { title: { display: true, text: 'Decade' } },
+                    y: { beginAtZero: true, title: { display: true, text: 'Number of Books' } }
+                }
+            }
+        });
+
+        // User Geography (Doughnut with %)
+        new Chart(document.getElementById('chartGeo'), {
+            type: 'doughnut',
+            data: {
+                labels: chartData.geoLabels,
+                datasets: [{
+                    data: chartData.geoCounts,
+                    backgroundColor: ['#FF9F40', '#36A2EB', '#FF6384', '#FFCE56', '#4BC0C0']
+                }]
+            },
+            options: {
+                plugins: {
+                    legend: { position: 'bottom' },
+                    datalabels: {
+                        formatter: (value, ctx) => {
+                            let sum = ctx.chart.data.datasets[0].data.reduce((a, b) => a + b, 0);
+                            let percentage = (value * 100 / sum).toFixed(1) + "%";
+                            return percentage;
+                        },
+                        color: '#fff',
+                        font: { weight: 'bold' }
+                    }
+                }
+            },
+            plugins: [ChartDataLabels]
+        });
+
+        // Ratings by Decade (Line with labels)
+        new Chart(document.getElementById('chartRatingsDecade'), {
+            type: 'line',
+            data: {
+                labels: chartData.decades,
+                datasets: [{
+                    label: 'Average Rating',
+                    data: chartData.avgRatings,
+                    borderColor: '#FF6384',
+                    backgroundColor: 'rgba(255,99,132,0.2)',
+                    fill: true,
+                    tension: 0.3,
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                scales: {
+                    x: { title: { display: true, text: 'Decade' } },
+                    y: { beginAtZero: true, max: 5, title: { display: true, text: 'Average Rating' } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

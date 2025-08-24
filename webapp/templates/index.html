@@ -1,0 +1,84 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Recommender System</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'index.css' %}">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="/" class="navbar-brand"><i class="fas fa-book-open"></i> BookRecommender</a>
+            <ul class="nav-links">
+                <li><a href="/" class="active"><i class="fas fa-home"></i> Home</a></li>
+                <li><a href="/recommend"><i class="fas fa-magic"></i> Recommend</a></li>
+                <li><a href="/dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <div class="header">
+        <h1>Top 50 Books</h1>
+        <p>Discover the most popular books loved by readers worldwide</p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="books-grid" id="booksGrid">
+            {% for book in popular %}
+            <div class="book-card">
+                <img class="book-image" src="{{ book.image_url_m }}" alt="{{ book.book_title }} Cover">
+                <div class="book-info">
+                    <h3 class="book-title">{{ book.book_title }}</h3>
+                    <p class="book-author">{{ book.book_author }}</p>
+                    <div class="book-stats">
+                        <div class="stat">
+                            <i class="fas fa-star"></i>
+                            <span class="rating">{{ book.avg_rating|floatformat:1 }}</span>
+                        </div>
+                        <div class="stat">
+                            <i class="fas fa-users"></i>
+                            <span class="votes">{{ book.num_ratings }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Loading State -->
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Loading amazing books...</p>
+        </div>
+    </div>
+
+    <script>
+        // Add some interactive functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            const bookCards = document.querySelectorAll('.book-card');
+            
+            bookCards.forEach(card => {
+                card.addEventListener('mouseenter', function() {
+                    this.style.transform = 'translateY(-10px) scale(1.02)';
+                });
+                
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'translateY(0) scale(1)';
+                });
+            });
+
+            // Simulate loading animation (remove this in production)
+            setTimeout(() => {
+                document.getElementById('loading').style.display = 'none';
+            }, 2000);
+        });
+    </script>
+</body>
+</html>
